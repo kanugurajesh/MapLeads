@@ -1,7 +1,7 @@
 import { estimateCostUsd, SKU_INFO, searchSku } from "../google/fields";
 import { GoogleClient } from "../google/places";
 import * as repo from "../repo";
-import type { ResolvedLocation, SearchSpec } from "../types";
+import type { ResolvedLocation, SearchSpec, SearchTile } from "../types";
 import { runTiledSearch } from "./engine";
 import { boundsSizeKm, circleToBounds, initialTiles } from "./tiles";
 
@@ -129,24 +129,33 @@ export async function startSearch(query: string, spec: SearchSpec): Promise<numb
   const job = { cancel: false };
   jobs.set(id, job);
 
+  // Progress and the tile map are written at most every 400 ms; the final state is always written.
   let lastWrite = 0;
   let latest = {};
+  let tiles: SearchTile[] = [];
+  const flush = (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastWrite <= 400) return;
+    lastWrite = now;
+    repo.updateSearch(id, { ...latest, tiles });
+  };
   void runTiledSearch(spec, location, {
     searchPage: (params) => client.searchText(params),
     onPlaces: (places) => repo.addSearchResults(id, places),
     onProgress: (p) => {
       latest = p;
-      const now = Date.now();
-      if (now - lastWrite > 400) {
-        lastWrite = now;
-        repo.updateSearch(id, p);
-      }
+      flush();
+    },
+    onTiles: (t) => {
+      tiles = t;
+      flush();
     },
     shouldStop: () => job.cancel,
   })
     .then(({ reason, progress }) => {
       repo.updateSearch(id, {
         ...progress,
+        tiles,
         status: reason === "cancelled" ? "stopped" : "done",
         message: REASON_MESSAGES[reason],
         finished: true,
@@ -155,6 +164,7 @@ export async function startSearch(query: string, spec: SearchSpec): Promise<numb
     .catch((err: unknown) => {
       repo.updateSearch(id, {
         ...latest,
+        tiles,
         status: "error",
         message: err instanceof Error ? err.message : String(err),
         finished: true,

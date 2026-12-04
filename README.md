@@ -13,6 +13,9 @@ profiles** found on its website. Work the leads in a dashboard (table + map) and
 - **Area coverage beyond Google's 60-result limit**: large areas (a state or a country) are split into tiles, and any
   tile that hits Google's cap is split again. A **request budget** caps the cost, and you see a **cost preview** before
   anything runs.
+- **Live coverage map**: while a search runs, the map shows the tile being scanned, tiles splitting where an area is
+  busy, tiles still queued, and each lead appearing as it is found. Afterwards the coverage stays as a faint grid, so
+  areas a budget-limited search never reached are easy to spot.
 - **Dashboard**: KPI tiles, leads by category/locality, sortable and filterable table, map, and lead detail panel.
 - **Enrichment**: crawls each business website (home page + contact/about pages, respects robots.txt) for emails,
   phones, Facebook/Instagram/LinkedIn/X/YouTube/WhatsApp.
@@ -22,6 +25,9 @@ profiles** found on its website. Work the leads in a dashboard (table + map) and
   and export.
 - **Exports**: Excel (clickable links, frozen header, autofilter, Summary sheet), PDF report, CSV. Exports respect
   your current filters or selection.
+- **Works on phones and tablets**: below 1024 px the sidebar becomes a top bar with a slide-out menu.
+- **Motion with purpose**: page transitions, sliding panels, rows that move when you sort or filter, and stat tiles
+  that count up. All of it is switched off when your system's "reduce motion" setting is on.
 - Runs locally. Data is stored in `data/mapleads.db` (SQLite).
 
 ## Setup
@@ -30,7 +36,8 @@ profiles** found on its website. Work the leads in a dashboard (table + map) and
    API key and restrict it to those two APIs. **Set a budget alert** in Google Cloud Billing.
 3. Optional: get a Gemini API key at https://aistudio.google.com/apikey
 4. `cp .env.example .env.local` and fill in the keys.
-5. Start the app with `npm run dev` and open http://localhost:3000
+5. Start the app with `npm run dev` and open http://localhost:3000. The home page introduces the app; **Open app**
+   (or `/search`) takes you to the search screen.
 
 Want to try the UI without keys? Run `npm run demo:seed` to add a search with fictional demo businesses.
 
@@ -59,12 +66,25 @@ src/lib/search/      tiling engine (engine.ts, tiles.ts) and background jobs/cos
 src/lib/enrich/      website crawler + email/social extraction
 src/lib/ai/          Gemini query parsing + lead scoring
 src/lib/export/      Excel / PDF / CSV
-src/lib/repo.ts      SQLite data access (db.ts = schema)
+src/lib/repo.ts      SQLite data access (db.ts = schema and migrations)
+src/app/page.tsx     landing page (/)
+src/app/(app)/       the app: /search, /searches, /lists, /settings (shares the sidebar layout)
 src/app/api/         route handlers
 src/components/      UI (SearchPanel, LeadsWorkspace, LeadDrawer, LeadsMap …)
 ```
+
+Animation stack: React `<ViewTransition>` for page transitions (`components/PageTransition.tsx`),
+[Motion](https://motion.dev) for panels, dialogs and table rows, and [NumberFlow](https://number-flow.barvian.me) for
+the stat tiles.
 
 ## Responsible use
 - Google Maps Platform terms limit how long Places content may be cached, and how it may be used. Keep results for your
   own prospecting, and refresh or delete old searches.
 - Follow anti-spam and data-protection laws (e.g. India's DPDP Act, GDPR, CAN-SPAM) when you contact businesses.
+
+## Author
+Built by **Rajesh Kanugu**: [GitHub](https://github.com/kanugurajesh) ·
+[LinkedIn](https://www.linkedin.com/in/kanugurajesh/) · [rajeshkanugu.work@gmail.com](mailto:rajeshkanugu.work@gmail.com)
+
+If MapLeads helps you, you can [buy me a coffee](https://buymeacoffee.com/rajeshkanugu) or star the
+[repo](https://github.com/kanugurajesh/MapLeads).

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Alert, Button, Card, Input, Label, PageHeader, api } from "@/components/ui";
+import { PageTransition } from "@/components/PageTransition";
 
 interface Status {
   google: boolean;
@@ -13,6 +14,14 @@ interface Status {
 }
 
 export default function SettingsPage() {
+  return (
+    <PageTransition>
+      <Settings />
+    </PageTransition>
+  );
+}
+
+function Settings() {
   const [s, setS] = useState<Status | null>(null);
   const [form, setForm] = useState<Status["settings"] | null>(null);
   const [saved, setSaved] = useState(false);

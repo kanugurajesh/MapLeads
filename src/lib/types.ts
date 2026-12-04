@@ -133,6 +133,16 @@ export interface Lead extends Place {
 
 export type SearchStatus = "running" | "done" | "stopped" | "error";
 
+/** One area the search engine queried. Large or busy areas are split into four children. */
+export type TileStatus = "queued" | "scanning" | "done" | "split";
+export interface SearchTile {
+  bounds: Bounds;
+  depth: number;
+  status: TileStatus;
+  /** New leads this tile contributed. */
+  found: number;
+}
+
 export interface SearchRow {
   id: number;
   query: string;
@@ -146,4 +156,6 @@ export interface SearchRow {
   found: number;
   createdAt: string;
   finishedAt: string | null;
+  /** Coverage map; only loaded for a single search (not in lists). */
+  tiles?: SearchTile[];
 }

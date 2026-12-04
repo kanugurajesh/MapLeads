@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { motion } from "motion/react";
 import type { ListRow } from "@/lib/repo";
 import { Button, Card, Input, Select, api } from "./ui";
 
@@ -48,37 +49,52 @@ export function AddToListDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-[1100] grid place-items-center bg-slate-900/30 p-4" onClick={onClose}>
-      <Card className="w-full max-w-sm p-5 space-y-4 shadow-xl">
-        <div onClick={(e) => e.stopPropagation()} className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Save {placeIds.length} leads to a list</h2>
-            <button onClick={onClose} aria-label="Close">
-              <X size={18} className="text-slate-500" />
-            </button>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16 }}
+      className="fixed inset-0 z-[1250] grid place-items-center bg-slate-900/30 p-4"
+      onClick={onClose}
+    >
+      <motion.div
+        className="w-full max-w-sm"
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.98, y: 4, transition: { duration: 0.12 } }}
+        transition={{ type: "spring", stiffness: 500, damping: 34 }}
+      >
+        <Card className="w-full p-5 space-y-4 shadow-xl">
+          <div onClick={(e) => e.stopPropagation()} className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-slate-900">Save {placeIds.length} leads to a list</h2>
+              <button onClick={onClose} aria-label="Close">
+                <X size={18} className="text-slate-500" />
+              </button>
+            </div>
+            <Select className="w-full" value={target} onChange={(e) => setTarget(e.target.value)}>
+              {lists.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name} ({l.count})
+                </option>
+              ))}
+              <option value="new">+ New list…</option>
+            </Select>
+            {target === "new" && (
+              <Input autoFocus placeholder="e.g. Hyderabad hospitals - Q1 outreach" value={name} onChange={(e) => setName(e.target.value)} />
+            )}
+            {error && <p className="text-sm text-red-700">{error}</p>}
+            <div className="flex justify-between items-center">
+              <Link href="/lists" className="text-xs text-blue-600 hover:underline">
+                Manage lists
+              </Link>
+              <Button variant="primary" onClick={save} disabled={busy}>
+                Save
+              </Button>
+            </div>
           </div>
-          <Select className="w-full" value={target} onChange={(e) => setTarget(e.target.value)}>
-            {lists.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name} ({l.count})
-              </option>
-            ))}
-            <option value="new">+ New list…</option>
-          </Select>
-          {target === "new" && (
-            <Input autoFocus placeholder="e.g. Hyderabad hospitals - Q1 outreach" value={name} onChange={(e) => setName(e.target.value)} />
-          )}
-          {error && <p className="text-sm text-red-700">{error}</p>}
-          <div className="flex justify-between items-center">
-            <Link href="/lists" className="text-xs text-blue-600 hover:underline">
-              Manage lists
-            </Link>
-            <Button variant="primary" onClick={save} disabled={busy}>
-              Save
-            </Button>
-          </div>
-        </div>
-      </Card>
-    </div>
+        </Card>
+      </motion.div>
+    </motion.div>
   );
 }

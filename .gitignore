@@ -43,3 +43,6 @@ next-env.d.ts
 # local database
 /data/
 !.env.example
+
+# browser test screenshots
+/.playwright-mcp/

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import {
   Clock,
   ExternalLink,
@@ -22,23 +23,50 @@ import { Badge, Button, Select, api } from "./ui";
 
 const camel = (s: string) => s.replace(/([A-Z])/g, " $1").replace(/^./, (m) => m.toUpperCase());
 
-export function LeadDrawer({
-  lead,
-  onClose,
-  onChanged,
-  listId,
-}: {
+interface DrawerProps {
   lead: Lead;
   onClose: () => void;
   onChanged: () => void;
   listId?: number;
-}) {
+}
+
+/**
+ * Slides in from the right. Render it inside <AnimatePresence> so it can also slide out.
+ * The panel stays mounted while you switch leads; only its contents are swapped.
+ */
+export function LeadDrawer(props: DrawerProps) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    ref.current?.scrollTo({ top: 0 });
+  }, [props.lead.id]);
+  return (
+    <motion.aside
+      ref={ref}
+      initial={{ x: "100%" }}
+      animate={{ x: 0 }}
+      exit={{ x: "100%", transition: { duration: 0.2, ease: "easeIn" } }}
+      transition={{ type: "spring", stiffness: 420, damping: 40, mass: 0.9 }}
+      className="fixed right-0 top-0 z-[1150] h-screen w-full max-w-md overflow-y-auto border-l border-slate-200 bg-white shadow-2xl"
+    >
+      <motion.div
+        key={props.lead.id}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.18 }}
+      >
+        <LeadDrawerBody {...props} />
+      </motion.div>
+    </motion.aside>
+  );
+}
+
+function LeadDrawerBody({ lead, onClose, onChanged, listId }: DrawerProps) {
   const [details, setDetails] = useState<PlaceDetails | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState(lead.notes ?? "");
 
-  // Parent renders this with key={lead.id}, so state resets per lead.
+  // LeadDrawer renders this with key={lead.id}, so state resets per lead.
   useEffect(() => {
     api<{ details: PlaceDetails | null }>(`/api/places/${encodeURIComponent(lead.id)}`)
       .then((r) => setDetails(r.details))
@@ -70,7 +98,7 @@ export function LeadDrawer({
   const attrs = Object.entries(details?.attributes ?? {}).filter(([, v]) => v);
 
   return (
-    <aside className="fixed right-0 top-0 z-[1000] h-screen w-full max-w-md overflow-y-auto border-l border-slate-200 bg-white shadow-2xl">
+    <>
       <div className="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold text-slate-900">{lead.name}</h2>
@@ -252,7 +280,7 @@ export function LeadDrawer({
           )}
         </Section>
       </div>
-    </aside>
+    </>
   );
 }
 

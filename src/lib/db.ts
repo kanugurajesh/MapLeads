@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS searches (
   tiles_done INTEGER NOT NULL DEFAULT 0,
   tiles_queued INTEGER NOT NULL DEFAULT 0,
   found INTEGER NOT NULL DEFAULT 0,
+  tiles TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   finished_at TEXT
 );
@@ -110,7 +111,14 @@ export function openDb(file?: string): Database.Database {
   if (target !== ":memory:") fs.mkdirSync(path.dirname(target), { recursive: true });
   const db = new Database(target);
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+/** Columns added after the first release; CREATE TABLE IF NOT EXISTS won't add them to an existing file. */
+function migrate(db: Database.Database) {
+  const cols = (db.prepare("PRAGMA table_info(searches)").all() as { name: string }[]).map((c) => c.name);
+  if (!cols.includes("tiles")) db.exec("ALTER TABLE searches ADD COLUMN tiles TEXT");
 }
 
 /** Shared connection (survives Next.js dev hot reloads). */

@@ -1,5 +1,5 @@
 import type { TextSearchPage, TextSearchParams } from "../google/places";
-import type { Bounds, Place, ResolvedLocation, SearchSpec } from "../types";
+import type { Bounds, Place, ResolvedLocation, SearchSpec, SearchTile } from "../types";
 import { haversineKm, initialTiles, splitQuad, tileDiagonalKm } from "./tiles";
 
 export const GOOGLE_PAGE_SIZE = 20;
@@ -25,6 +25,8 @@ export interface EngineCallbacks {
   /** New, deduped, filter-matching places. */
   onPlaces(places: Place[]): void;
   onProgress?(p: EngineProgress): void;
+  /** Every tile so far with its status, called whenever one starts, finishes or splits. */
+  onTiles?(tiles: SearchTile[]): void;
   shouldStop?(): boolean;
 }
 
@@ -47,6 +49,8 @@ export function placeMatches(p: Place, spec: SearchSpec, resolved: ResolvedLocat
 interface QueueItem {
   bounds: Bounds | null;
   depth: number;
+  /** Index into the tile list (bounded tiles only). */
+  tile: number | null;
 }
 
 /**
@@ -66,16 +70,24 @@ export async function runTiledSearch(
   const seen = new Set<string>();
   const progress: EngineProgress = { requestsUsed: 0, tilesDone: 0, tilesQueued: 0, found: 0 };
 
+  const tiles: SearchTile[] = [];
+  const addTile = (bounds: Bounds, depth: number): QueueItem => {
+    tiles.push({ bounds, depth, status: "queued", found: 0 });
+    return { bounds, depth, tile: tiles.length - 1 };
+  };
+  const emitTiles = () => cb.onTiles?.(tiles.map((t) => ({ ...t })));
+
   const queue: QueueItem[] = resolved
-    ? initialTiles(resolved.bounds, { maxTiles: Math.max(1, Math.floor(spec.maxRequests / 2)) }).map(
-        (bounds) => ({ bounds, depth: 0 }),
+    ? initialTiles(resolved.bounds, { maxTiles: Math.max(1, Math.floor(spec.maxRequests / 2)) }).map((bounds) =>
+        addTile(bounds, 0),
       )
-    : [{ bounds: null, depth: 0 }];
+    : [{ bounds: null, depth: 0, tile: null }];
   progress.tilesQueued = queue.length;
 
   const emit = () => cb.onProgress?.({ ...progress });
 
-  const accept = (places: Place[]) => {
+  /** Returns how many new leads were accepted. */
+  const accept = (places: Place[]): number => {
     const fresh: Place[] = [];
     for (const p of places) {
       if (seen.has(p.id)) continue;
@@ -86,6 +98,7 @@ export async function runTiledSearch(
       progress.found++;
     }
     if (fresh.length) cb.onPlaces(fresh);
+    return fresh.length;
   };
 
   const stopReason = (): StopReason | null => {
@@ -105,11 +118,17 @@ export async function runTiledSearch(
   };
 
   emit();
+  emitTiles();
   while (queue.length) {
     const r = stopReason();
     if (r) return { reason: r, progress };
 
     const tile = queue.shift()!;
+    const state = tile.tile != null ? tiles[tile.tile] : null;
+    if (state) {
+      state.status = "scanning";
+      emitTiles();
+    }
     const params: TextSearchParams = { ...baseParams, restriction: tile.bounds ?? undefined };
     let total = 0;
     let token: string | null = null;
@@ -120,7 +139,8 @@ export async function runTiledSearch(
       const res = await cb.searchPage(page === 0 ? params : { ...params, pageToken: token! });
       progress.requestsUsed++;
       total += res.places.length;
-      accept(res.places);
+      const added = accept(res.places);
+      if (state) state.found += added;
       token = res.nextPageToken;
 
       const canSplit =
@@ -140,11 +160,13 @@ export async function runTiledSearch(
     }
 
     if (split && tile.bounds) {
-      for (const child of splitQuad(tile.bounds)) queue.push({ bounds: child, depth: tile.depth + 1 });
+      for (const child of splitQuad(tile.bounds)) queue.push(addTile(child, tile.depth + 1));
       progress.tilesQueued += 4;
     }
+    if (state) state.status = split ? "split" : "done";
     progress.tilesDone++;
     emit();
+    emitTiles();
   }
   return { reason: "complete", progress };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -23,8 +23,10 @@ import {
 } from "lucide-react";
 import { filterLeads, filterToParams, leadStats, sortLeads, type LeadFilter, type SortKey } from "@/lib/filter";
 import { directionsLink, telLink, whatsappLink } from "@/lib/links";
-import { LEAD_STATUSES, type Lead } from "@/lib/types";
+import { LEAD_STATUSES, type Lead, type SearchTile } from "@/lib/types";
 import { BarList } from "./BarList";
+import { AnimatePresence, motion } from "motion/react";
+import NumberFlow from "@number-flow/react";
 import { LeadDrawer } from "./LeadDrawer";
 import { AddToListDialog } from "./AddToListDialog";
 import { Alert, Button, Card, Checkbox, Input, Select, api, btnClass } from "./ui";
@@ -42,12 +44,18 @@ export function LeadsWorkspace({
   sourceId,
   onChanged,
   listId,
+  tiles,
+  live = false,
 }: {
   leads: Lead[];
   source: "search" | "list";
   sourceId: number;
   onChanged: () => void;
   listId?: number;
+  /** Search coverage map, drawn on the map. */
+  tiles?: SearchTile[];
+  /** The search is still running: the map shows tiles being scanned. */
+  live?: boolean;
 }) {
   const [filter, setFilter] = useState<LeadFilter>({});
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "default", dir: "desc" });
@@ -134,16 +142,16 @@ export function LeadsWorkspace({
   return (
     <div className="space-y-4">
       {/* KPI tiles */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <Kpi label="Leads" value={stats.total.toLocaleString()} />
-        <Kpi label="With phone" value={pct(stats.withPhone, stats.total)} sub={`${stats.withPhone}`} />
-        <Kpi label="With website" value={pct(stats.withWebsite, stats.total)} sub={`${stats.withWebsite}`} />
-        <Kpi label="With email" value={pct(stats.withEmail, stats.total)} sub={`${stats.withEmail}`} />
-        <Kpi label="Avg rating" value={stats.avgRating ? stats.avgRating.toFixed(1) : "-"} sub="out of 5" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
+        <Kpi label="Leads" value={stats.total} />
+        <Kpi label="With phone" value={share(stats.withPhone, stats.total)} format={PERCENT} sub={`${stats.withPhone}`} />
+        <Kpi label="With website" value={share(stats.withWebsite, stats.total)} format={PERCENT} sub={`${stats.withWebsite}`} />
+        <Kpi label="With email" value={share(stats.withEmail, stats.total)} format={PERCENT} sub={`${stats.withEmail}`} />
+        <Kpi label="Avg rating" value={stats.avgRating || null} format={ONE_DECIMAL} sub="out of 5" />
       </div>
 
       {leads.length > 0 && (
-        <Card className="p-4 grid md:grid-cols-2 gap-6">
+        <Card className="p-4 grid sm:grid-cols-2 gap-6">
           <BarList title="Leads by category" data={stats.byCategory} />
           <BarList title="Leads by locality" data={stats.byLocality} />
         </Card>
@@ -295,22 +303,25 @@ export function LeadsWorkspace({
                     <th className="px-3 py-2 text-right font-medium">Quick actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {pageRows.map((l) => (
-                    <LeadRow
-                      key={l.id}
-                      lead={l}
-                      selected={selected.has(l.id)}
-                      active={l.id === openId}
-                      onToggle={(v) => {
-                        const next = new Set(selected);
-                        if (v) next.add(l.id);
-                        else next.delete(l.id);
-                        setSelected(next);
-                      }}
-                      onOpen={() => setOpenId(l.id)}
-                    />
-                  ))}
+                {/* Keyed by page: changing page swaps rows instantly instead of animating 50 out and 50 in. */}
+                <tbody key={page} className="divide-y divide-slate-100">
+                  <AnimatePresence initial={false}>
+                    {pageRows.map((l) => (
+                      <LeadRow
+                        key={l.id}
+                        lead={l}
+                        selected={selected.has(l.id)}
+                        active={l.id === openId}
+                        onToggle={(v) => {
+                          const next = new Set(selected);
+                          if (v) next.add(l.id);
+                          else next.delete(l.id);
+                          setSelected(next);
+                        }}
+                        onOpen={() => setOpenId(l.id)}
+                      />
+                    ))}
+                  </AnimatePresence>
                   {!pageRows.length && (
                     <tr>
                       <td colSpan={8} className="px-3 py-10 text-center text-slate-500">
@@ -359,35 +370,64 @@ export function LeadsWorkspace({
         )}
         {view !== "table" && (
           <Card className={`p-1 ${view === "map" ? "h-[70vh]" : "h-[640px] xl:sticky xl:top-4"}`}>
-            <LeadsMap leads={filtered} selectedId={openId} onSelect={setOpenId} />
+            <LeadsMap leads={filtered} selectedId={openId} onSelect={setOpenId} tiles={tiles} live={live} />
           </Card>
         )}
       </div>
 
-      {open && <LeadDrawer key={open.id} lead={open} onClose={() => setOpenId(null)} onChanged={onChanged} listId={listId} />}
-      {listDialog && (
-        <AddToListDialog
-          placeIds={targetIds}
-          onClose={() => setListDialog(false)}
-          onDone={(msg) => {
-            setListDialog(false);
-            setNotice({ tone: "info", text: msg });
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {open && <LeadDrawer key="lead-drawer" lead={open} onClose={() => setOpenId(null)} onChanged={onChanged} listId={listId} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {listDialog && (
+          <AddToListDialog
+            key="list-dialog"
+            placeIds={targetIds}
+            onClose={() => setListDialog(false)}
+            onDone={(msg) => {
+              setListDialog(false);
+              setNotice({ tone: "info", text: msg });
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-function pct(n: number, total: number) {
-  return total ? `${Math.round((n / total) * 100)}%` : "-";
+type NumberFormat = React.ComponentProps<typeof NumberFlow>["format"];
+const PERCENT: NumberFormat = { style: "percent", maximumFractionDigits: 0 };
+const ONE_DECIMAL: NumberFormat = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+
+/** Fraction of the total (0-1), or null when there is nothing to divide. */
+function share(n: number, total: number) {
+  return total ? n / total : null;
 }
 
-function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
+/** Stat tile. The number counts up from zero when the tile appears and rolls to new values as leads arrive. */
+function Kpi({
+  label,
+  value,
+  format,
+  sub,
+}: {
+  label: string;
+  value: number | null;
+  format?: NumberFormat;
+  sub?: string;
+}) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    // Start at 0 for one frame so the first real value animates in.
+    const id = requestAnimationFrame(() => setShown(value ?? 0));
+    return () => cancelAnimationFrame(id);
+  }, [value]);
   return (
     <Card className="px-4 py-3">
       <p className="text-xs text-slate-500">{label}</p>
-      <p className="text-2xl font-semibold text-slate-900 tabular-nums">{value}</p>
+      <p className="text-2xl font-semibold text-slate-900 tabular-nums">
+        {value == null ? "-" : <NumberFlow value={shown} format={format} />}
+      </p>
       {sub && <p className="text-xs text-slate-400 tabular-nums">{sub}</p>}
     </Card>
   );
@@ -444,7 +484,16 @@ function LeadRow({
   const tel = telLink(l);
   const wa = whatsappLink(l);
   return (
-    <tr className={`cursor-pointer ${active ? "bg-blue-50" : "hover:bg-slate-50"}`} onClick={onOpen}>
+    // Rows slide to their new place when sorting or filtering; added rows fade in, removed ones fade out.
+    <motion.tr
+      layout="position"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+      transition={{ layout: { type: "spring", stiffness: 520, damping: 42 }, opacity: { duration: 0.2 } }}
+      className={`cursor-pointer ${active ? "bg-blue-50" : "hover:bg-slate-50"}`}
+      onClick={onOpen}
+    >
       <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
         <input
           type="checkbox"
@@ -507,7 +556,7 @@ function LeadRow({
           <IconLink href={l.website} label="Website" icon={<Globe size={14} />} external />
         </span>
       </td>
-    </tr>
+    </motion.tr>
   );
 }
 

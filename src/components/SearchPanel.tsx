@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { AlertTriangle, Loader2, MapPin, Play, Sparkles, SlidersHorizontal } from "lucide-react";
 import type { SearchPlan } from "@/lib/search/jobs";
 import type { SearchSpec, SearchSpecInput } from "@/lib/types";
@@ -221,7 +222,7 @@ export function SearchPanel() {
         method: "POST",
         json: { query: plan.query, spec: plan.spec },
       });
-      router.push(`/searches/${r.id}`);
+      router.push(`/searches/${r.id}`, { transitionTypes: ["nav-forward"] });
     } catch (e) {
       setError((e as Error).message);
       setBusy(null);
@@ -309,7 +310,7 @@ export function SearchPanel() {
           </div>
         )}
 
-        <div className="flex items-center gap-2 mt-4">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 mt-4">
           <Button variant="primary" onClick={preview} disabled={busy !== null || (status ? !status.google : false)}>
             {busy === "plan" ? <Loader2 size={16} className="animate-spin" /> : <MapPin size={16} />}
             {mode === "ai" ? "Understand & preview" : "Preview search"}
@@ -353,11 +354,19 @@ function TabBtn({
   return (
     <button
       {...props}
-      className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm disabled:opacity-50 ${
-        active ? "bg-white shadow-sm text-slate-900 font-medium" : "text-slate-600"
+      aria-pressed={active}
+      className={`relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm disabled:opacity-50 ${
+        active ? "text-slate-900 font-medium" : "text-slate-600 hover:text-slate-900"
       }`}
     >
-      {children}
+      {active && (
+        <motion.span
+          layoutId="search-mode-pill"
+          className="absolute inset-0 z-0 rounded-md bg-white shadow-sm"
+          transition={{ type: "spring", stiffness: 500, damping: 38 }}
+        />
+      )}
+      <span className="relative z-10 flex items-center gap-1.5">{children}</span>
     </button>
   );
 }

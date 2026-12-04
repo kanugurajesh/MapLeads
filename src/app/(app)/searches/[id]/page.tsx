@@ -1,6 +1,11 @@
+import { PageTransition } from "@/components/PageTransition";
 import { SearchResults } from "@/components/SearchResults";
 
 export default async function SearchPage({ params }: PageProps<"/searches/[id]">) {
   const { id } = await params;
-  return <SearchResults id={Number(id)} />;
+  return (
+    <PageTransition>
+      <SearchResults id={Number(id)} />
+    </PageTransition>
+  );
 }

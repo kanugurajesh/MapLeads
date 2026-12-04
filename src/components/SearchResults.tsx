@@ -52,7 +52,7 @@ export function SearchResults({ id }: { id: number }) {
   const color = { running: "blue", done: "green", stopped: "amber", error: "red" } as const;
   return (
     <div className="px-6 py-6 max-w-[1600px] mx-auto">
-      <Link href="/" className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 mb-3">
+      <Link href="/search" transitionTypes={["nav-back"]} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 mb-3">
         <ArrowLeft size={13} /> New search
       </Link>
       <PageHeader
@@ -102,7 +102,7 @@ export function SearchResults({ id }: { id: number }) {
         </div>
       )}
 
-      <LeadsWorkspace leads={data.leads} source="search" sourceId={id} onChanged={load} />
+      <LeadsWorkspace leads={data.leads} source="search" sourceId={id} onChanged={load} tiles={s.tiles} live={running} />
     </div>
   );
 }

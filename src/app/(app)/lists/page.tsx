@@ -6,8 +6,17 @@ import { Trash2 } from "lucide-react";
 import type { ListRow } from "@/lib/repo";
 import { LEAD_STATUSES } from "@/lib/types";
 import { Button, Card, Input, PageHeader, api, timeAgo } from "@/components/ui";
+import { PageTransition } from "@/components/PageTransition";
 
 export default function ListsPage() {
+  return (
+    <PageTransition>
+      <Lists />
+    </PageTransition>
+  );
+}
+
+function Lists() {
   const [lists, setLists] = useState<ListRow[] | null>(null);
   const [name, setName] = useState("");
   const load = () => api<{ lists: ListRow[] }>("/api/lists").then((r) => setLists(r.lists));
@@ -46,7 +55,7 @@ export default function ListsPage() {
           {lists.map((l) => (
             <Card key={l.id} className="p-4 hover:border-blue-300">
               <div className="flex items-start justify-between gap-2">
-                <Link href={`/lists/${l.id}`} className="min-w-0 flex-1">
+                <Link href={`/lists/${l.id}`} transitionTypes={["nav-forward"]} className="min-w-0 flex-1">
                   <p className="font-medium text-slate-900 truncate">{l.name}</p>
                   <p className="text-xs text-slate-500">
                     {l.count} leads · created {timeAgo(l.createdAt)}

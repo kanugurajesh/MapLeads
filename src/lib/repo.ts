@@ -10,6 +10,7 @@ import type {
   PlaceDetails,
   SearchRow,
   SearchSpec,
+  SearchTile,
   SearchStatus,
 } from "./types";
 
@@ -110,6 +111,7 @@ export function createSearch(query: string, spec: SearchSpec, locationLabel: str
 export function updateSearch(
   id: number,
   patch: Partial<{
+    tiles: SearchTile[];
     status: SearchStatus;
     message: string | null;
     requestsUsed: number;
@@ -138,6 +140,10 @@ export function updateSearch(
       vals.push(v);
     }
   }
+  if (patch.tiles) {
+    cols.push("tiles = ?");
+    vals.push(JSON.stringify(patch.tiles));
+  }
   if (patch.finished) cols.push("finished_at = datetime('now')");
   if (!cols.length) return;
   db()
@@ -147,7 +153,7 @@ export function updateSearch(
 
 export function getSearch(id: number): SearchRow | null {
   const r = db().prepare("SELECT * FROM searches WHERE id = ?").get(id) as Row | undefined;
-  return r ? toSearch(r) : null;
+  return r ? { ...toSearch(r), tiles: parse(r.tiles, [] as SearchTile[]) } : null;
 }
 
 export function listSearches(limit = 50): SearchRow[] {

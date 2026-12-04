@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { runTiledSearch } from "@/lib/search/engine";
 import { initialTiles, splitQuad, boundsSizeKm } from "@/lib/search/tiles";
 import type { TextSearchParams } from "@/lib/google/places";
-import type { Bounds, Place, ResolvedLocation } from "@/lib/types";
+import type { Bounds, Place, ResolvedLocation, SearchTile } from "@/lib/types";
 import { SearchSpec } from "@/lib/types";
 
 function place(id: string, lat: number, lng: number, extra: Partial<Place> = {}): Place {
@@ -58,6 +58,39 @@ describe("runTiledSearch", () => {
     expect(res.reason).toBe("complete");
     expect(new Set(found.map((p) => p.id)).size).toBe(found.length);
     expect(found.length).toBe(225);
+  });
+
+  it("reports a coverage map of every tile it scanned or split", async () => {
+    const g = fakeGoogle(30); // dense enough that the first tiles hit the 60-result cap
+    const snapshots: SearchTile[][] = [];
+    const spec = SearchSpec.parse({ keyword: "x", location: {}, maxRequests: 500, maxResults: 5000 });
+    const res = await runTiledSearch(
+      spec,
+      resolved,
+      { searchPage: g.searchPage, onPlaces: () => {}, onTiles: (t) => snapshots.push(t) },
+      { earlySplitKm: 1e9, minTileKm: 0.001 },
+    );
+    const final = snapshots.at(-1)!;
+    expect(final).toHaveLength(res.progress.tilesQueued);
+    expect(final.every((t) => t.status === "done" || t.status === "split")).toBe(true);
+    expect(final.some((t) => t.status === "split")).toBe(true);
+    // Children of a split tile are one level deeper and sit inside it.
+    const child = final.find((t) => t.depth === 1)!;
+    const parent = final.find(
+      (t) =>
+        t.status === "split" &&
+        t.depth === 0 &&
+        child.bounds.south >= t.bounds.south &&
+        child.bounds.north <= t.bounds.north &&
+        child.bounds.west >= t.bounds.west &&
+        child.bounds.east <= t.bounds.east,
+    )!;
+    expect(parent).toBeDefined();
+    expect(child.bounds.north - child.bounds.south).toBeCloseTo((parent.bounds.north - parent.bounds.south) / 2);
+    // Every lead is credited to exactly one tile.
+    expect(final.reduce((n, t) => n + t.found, 0)).toBe(res.progress.found);
+    // A tile is reported as "scanning" before it finishes.
+    expect(snapshots.some((s) => s.some((t) => t.status === "scanning"))).toBe(true);
   });
 
   it("stops at the request budget", async () => {

@@ -37,14 +37,15 @@ export function SearchList({ limit, title = "Recent searches" }: { limit?: numbe
       {!shown.length && <p className="px-4 py-6 text-sm text-slate-500">No searches yet. Try one above.</p>}
       <ul className="divide-y divide-slate-100">
         {shown.map((s) => (
-          <li key={s.id} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
-            <Link href={`/searches/${s.id}`} className="flex-1 min-w-0">
+          <li key={s.id} className="flex items-center gap-2 sm:gap-3 px-4 py-3 hover:bg-slate-50">
+            <Link href={`/searches/${s.id}`} transitionTypes={["nav-forward"]} className="flex-1 min-w-0">
               <p className="text-sm font-medium text-slate-900 truncate">{s.query}</p>
               <p className="text-xs text-slate-500 truncate">
+                <span className="sm:hidden">{s.found} leads · </span>
                 {s.locationLabel ?? "No area"} · {timeAgo(s.createdAt)} · {s.requestsUsed} requests
               </p>
             </Link>
-            <span className="text-sm tabular-nums text-slate-700 w-20 text-right">{s.found} leads</span>
+            <span className="hidden sm:inline text-sm tabular-nums text-slate-700 w-20 text-right">{s.found} leads</span>
             <Badge color={STATUS_COLOR[s.status]}>
               {s.status === "running" && <Loader2 size={11} className="animate-spin" />}
               {s.status}
