@@ -1,5 +1,7 @@
 # MapLeads
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/rajeshkanugu)
+
 Find businesses on Google Maps to sell to: hospitals, real estate agents, companies, shops, anything listed on Maps.
 Search by **PIN code, city, area, district, state or country** (or a radius around a point). For each business you get
 **phone (click to call / WhatsApp), directions, website, rating, hours, reviews and services**, plus **emails and social
