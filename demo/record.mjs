@@ -5,7 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
-const OUT = path.resolve("out");
+const OUT = path.resolve(process.env.OUT_DIR ?? "out");
+// LANDING_ONLY=1 records just the home page scenes; OUTRO_ONLY=1 just the end card (for re-splicing a take).
 const FRAMES = path.join(OUT, "frames");
 const W = 1440;
 const H = 810;
@@ -256,6 +257,14 @@ async function waitFor(fn, { timeout = 120_000, every = 1000 } = {}) {
 }
 
 // ================================================================ THE DEMO
+if (process.env.OUTRO_ONLY) {
+  await page.goto("about:blank");
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 90, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
+  mark("start");
+  await outro();
+  await finish();
+}
+
 // Scene 1: home page
 await page.goto(BASE + "/", { waitUntil: "commit" });
 await cdp.send("Page.startScreencast", { format: "jpeg", quality: 90, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
@@ -288,6 +297,10 @@ await caption(null, null);
 await scrollBy(-(await page.evaluate(() => scrollY)), 1300);
 await click(page.getByRole("link", { name: "Start a search" }));
 await page.waitForURL("**/search");
+if (process.env.LANDING_ONLY) {
+  await sleep(1500);
+  await finish();
+}
 const textarea = page.locator("textarea");
 await textarea.waitFor();
 await page.getByRole("button", { name: "Ask in plain English" }).and(page.locator(":not([disabled])")).waitFor();
@@ -520,6 +533,10 @@ await caption(null, null);
 await sleep(400);
 
 // Scene 19: outro card
+await outro();
+await finish();
+
+async function outro() {
 await page.setContent(
   `<!doctype html><html><head><style>
   body{margin:0;height:100vh;display:grid;place-items:center;background:#15233f;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
@@ -536,7 +553,7 @@ await page.setContent(
   <div class="logo"><span class="mark"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0"/><circle cx="12" cy="8" r="2"/><path d="M8.714 14h-3.71a1 1 0 0 0-.948.683l-2.004 6A1 1 0 0 0 3 22h18a1 1 0 0 0 .948-1.316l-2-6a1 1 0 0 0-.949-.684h-3.712"/></svg></span>MapLeads</div>
   <h2>From "who should I call?" to a scored, enriched lead list in minutes.</h2>
   <ul>
-    <li style="animation-delay:.25s">Free &amp; open source</li>
+    <li style="animation-delay:.25s">Free to use</li>
     <li style="animation-delay:.35s">Runs on your machine</li>
     <li style="animation-delay:.45s">Your own Google Maps key</li>
     <li style="animation-delay:.55s">Excel · PDF · CSV</li>
@@ -546,7 +563,7 @@ await page.setContent(
   </div></body></html>`,
 );
 await sleep(5500);
-await finish();
+}
 
 async function finish() {
   mark("end");

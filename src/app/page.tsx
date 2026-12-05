@@ -420,7 +420,7 @@ function Closing() {
           </div>
         </div>
         <div className="rounded-2xl bg-[#fff6c2] p-7">
-          <p className="font-display text-xl font-semibold">MapLeads is free and open source.</p>
+          <p className="font-display text-xl font-semibold">MapLeads is free to use.</p>
           <p className="mt-2 leading-relaxed text-[#5a5326]">
             If it helps you land a client, a coffee helps me keep building it.
           </p>

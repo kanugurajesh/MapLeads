@@ -6,7 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const OUT = path.resolve("out");
-const tl = JSON.parse(fs.readFileSync(path.join(OUT, "timeline.json"), "utf8"));
+// TIMELINE / FRAMES_DIR pick a spliced take, e.g. TIMELINE=timeline_v2.json FRAMES_DIR=frames_v2.
+const tl = JSON.parse(fs.readFileSync(path.join(OUT, process.env.TIMELINE ?? "timeline.json"), "utf8"));
 const start = tl.markers.find((m) => m.name === "start").t;
 const end = tl.markers.find((m) => m.name === "end").t;
 const segs = tl.segments.map((s) => ({ ...s, f: s.cut ? Infinity : Math.max(1.5, (s.end - s.start) / s.target) }));
@@ -41,7 +42,7 @@ for (let i = firstIdx; i < frames.length; i++) {
   const t1 = i + 1 < frames.length ? frames[i + 1].t : end;
   const d = out(t1) - out(t0);
   if (d <= 0) continue;
-  lines.push(`file '${path.join(OUT, "frames", frames[i].file).replace(/\\/g, "/")}'`, `duration ${d.toFixed(5)}`);
+  lines.push(`file '${path.join(OUT, process.env.FRAMES_DIR ?? "frames", frames[i].file).replace(/\\/g, "/")}'`, `duration ${d.toFixed(5)}`);
 }
 lines.push(lines.at(-2)); // concat demuxer needs the last file repeated
 const list = path.join(OUT, "frames.txt");

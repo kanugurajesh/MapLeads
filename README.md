@@ -11,8 +11,10 @@ profiles** found on its website. Work the leads in a dashboard (table + map) and
 
 ## Demo
 
-<!-- To embed the video: edit this file on github.com, drag demo/out/mapleads-demo-github.mp4 onto this line,
-     and GitHub replaces it with a https://github.com/user-attachments/assets/… link that plays inline. -->
+[![Watch the 3½-minute MapLeads demo](docs/media/demo-cover.jpg)](docs/media/mapleads-demo.mp4)
+
+<!-- To play it inline instead: edit this file on github.com, drag docs/media/mapleads-demo.mp4 onto this line,
+     and GitHub replaces it with a https://github.com/user-attachments/assets/… link that plays in the README. -->
 
 One sentence in, 200 dental clinics out: the search, website enrichment, AI scoring and a saved, exported lead list,
 recorded live against the real Google Places API and Gemini. The script is in [demo/SCRIPT.md](demo/SCRIPT.md).
