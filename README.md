@@ -64,6 +64,16 @@ recorded live against the real Google Places API and Gemini. The script is in [d
 
 Want to try the UI without keys? Run `npm run demo:seed` to add a search with fictional demo businesses.
 
+### Deploy a keyless demo to Vercel
+Import the repo on [vercel.com/new](https://vercel.com/new) and deploy it **without adding any API keys**. With no
+`GOOGLE_MAPS_API_KEY` set, the deployment runs as a demo: each server instance starts with fictional demo data (a
+search, AI scores, emails and a lead list), live Google searches are turned off, and nothing can be charged. Changes
+visitors make, such as list notes, last only until the instance restarts. Force demo mode on or off with
+`MAPLEADS_DEMO=1` / `MAPLEADS_DEMO=0`.
+
+Don't add your real keys to a public deployment: the app has no login, so anyone with the link could spend your Google
+quota, and Vercel doesn't keep the SQLite database between restarts.
+
 ## Costs (approximate, check Google's pricing page)
 | Action | Google SKU | Notes |
 |---|---|---|

@@ -6,6 +6,7 @@ import { Alert, Button, Card, Input, Label, PageHeader, api } from "@/components
 import { PageTransition } from "@/components/PageTransition";
 
 interface Status {
+  demo: boolean;
   google: boolean;
   gemini: boolean;
   geminiModel: string | null;
@@ -109,7 +110,11 @@ function Settings() {
           name="GEMINI_API_KEY"
           desc={`Optional. Plain-English search and AI lead scoring${s.geminiModel ? ` (model: ${s.geminiModel})` : ""}.`}
         />
-        <p className="text-xs text-slate-500">Keys are read from .env.local. Restart the app after changing them.</p>
+        <p className="text-xs text-slate-500">
+          {s.demo
+            ? "This demo deployment runs without API keys. Data is fictional and resets from time to time."
+            : "Keys are read from .env.local. Restart the app after changing them."}
+        </p>
       </Card>
 
       <Card className="p-5">

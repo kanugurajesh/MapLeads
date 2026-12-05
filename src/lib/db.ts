@@ -1,6 +1,8 @@
 import Database from "better-sqlite3";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { isDemoDeployment, seedDemo } from "./demo";
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -107,7 +109,7 @@ CREATE TABLE IF NOT EXISTS api_usage (
 const globalForDb = globalThis as unknown as { __mapleadsDb?: Database.Database };
 
 export function openDb(file?: string): Database.Database {
-  const target = file ?? process.env.MAPLEADS_DB ?? path.join(process.cwd(), "data", "mapleads.db");
+  const target = file ?? process.env.MAPLEADS_DB ?? defaultDbPath();
   if (target !== ":memory:") fs.mkdirSync(path.dirname(target), { recursive: true });
   const db = new Database(target);
   db.exec(SCHEMA);
@@ -121,8 +123,19 @@ function migrate(db: Database.Database) {
   if (!cols.includes("tiles")) db.exec("ALTER TABLE searches ADD COLUMN tiles TEXT");
 }
 
+/** Vercel's project folder is read-only; only the temp dir is writable (and it is reset on cold starts). */
+function defaultDbPath(): string {
+  const dir = process.env.VERCEL ? os.tmpdir() : path.join(process.cwd(), "data");
+  return path.join(dir, "mapleads.db");
+}
+
 /** Shared connection (survives Next.js dev hot reloads). */
 export function getDb(): Database.Database {
-  if (!globalForDb.__mapleadsDb) globalForDb.__mapleadsDb = openDb();
+  if (!globalForDb.__mapleadsDb) {
+    globalForDb.__mapleadsDb = openDb();
+    // A keyless demo deployment starts every fresh instance with the demo data.
+    const { n } = globalForDb.__mapleadsDb.prepare("SELECT COUNT(*) AS n FROM searches").get() as { n: number };
+    if (n === 0 && isDemoDeployment()) seedDemo();
+  }
   return globalForDb.__mapleadsDb;
 }

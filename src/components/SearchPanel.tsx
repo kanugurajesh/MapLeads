@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
@@ -157,6 +158,7 @@ function formToSpec(f: FormState): SearchSpecInput {
 }
 
 interface Status {
+  demo: boolean;
   google: boolean;
   gemini: boolean;
   settings: { defaultCountry: string; defaultMaxRequests: number; defaultMaxResults: number };
@@ -247,7 +249,15 @@ export function SearchPanel() {
 
   return (
     <div className="space-y-4">
-      {status && !status.google && (
+      {status && !status.google && status.demo && (
+        <Alert tone="info">
+          <b>This is a live demo with fictional data.</b> Live Google searches are turned off here, so nothing is
+          charged. Open the <Link href="/searches" className="underline font-medium">demo search</Link> and the{" "}
+          <Link href="/lists" className="underline font-medium">demo lead list</Link> to try the dashboard, map, filters and
+          exports. To run real searches, run MapLeads yourself with your own API key (see the README).
+        </Alert>
+      )}
+      {status && !status.google && !status.demo && (
         <Alert tone="error">
           <b>Google Maps API key missing.</b> Add <code>GOOGLE_MAPS_API_KEY</code> to <code>.env.local</code> (Places
           API (New) + Geocoding API enabled) and restart the app. See README.
@@ -297,7 +307,11 @@ export function SearchPanel() {
               ))}
             </div>
             {status && !status.gemini && (
-              <p className="text-xs text-slate-500 mt-2">Add GEMINI_API_KEY to enable plain-English search.</p>
+              <p className="text-xs text-slate-500 mt-2">
+                {status.demo
+                  ? "Plain-English search is turned off in this demo."
+                  : "Add GEMINI_API_KEY to enable plain-English search."}
+              </p>
             )}
           </div>
         ) : (

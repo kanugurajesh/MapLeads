@@ -1,5 +1,6 @@
 import { estimateCostUsd, SKU_INFO, searchSku } from "../google/fields";
 import { GoogleClient } from "../google/places";
+import { isDemoDeployment } from "../demo";
 import * as repo from "../repo";
 import type { ResolvedLocation, SearchSpec, SearchTile } from "../types";
 import { runTiledSearch } from "./engine";
@@ -11,7 +12,13 @@ export function hasGoogleKey(): boolean {
 
 export function googleClient(): GoogleClient {
   const apiKey = process.env.GOOGLE_MAPS_API_KEY;
-  if (!apiKey) throw new Error("GOOGLE_MAPS_API_KEY is not set. Add it to .env.local and restart the app.");
+  if (!apiKey) {
+    throw new Error(
+      isDemoDeployment()
+        ? "Live Google searches are turned off in this demo. Open the demo search to explore the dashboard."
+        : "GOOGLE_MAPS_API_KEY is not set. Add it to .env.local and restart the app.",
+    );
+  }
   return new GoogleClient({ apiKey, onCall: (sku) => repo.trackUsage(sku) });
 }
 
