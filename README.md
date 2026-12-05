@@ -7,6 +7,27 @@ Search by **PIN code, city, area, district, state or country** (or a radius arou
 **phone (click to call / WhatsApp), directions, website, rating, hours, reviews and services**, plus **emails and social
 profiles** found on its website. Work the leads in a dashboard (table + map) and export them to **Excel, PDF or CSV**.
 
+![MapLeads searching Bangalore for dental clinics: the coverage map splits busy tiles while leads appear](docs/media/live-search.gif)
+
+## Demo
+
+<!-- To embed the video: edit this file on github.com, drag demo/out/mapleads-demo-github.mp4 onto this line,
+     and GitHub replaces it with a https://github.com/user-attachments/assets/… link that plays inline. -->
+
+One sentence in, 200 dental clinics out: the search, website enrichment, AI scoring and a saved, exported lead list,
+recorded live against the real Google Places API and Gemini. The script is in [demo/SCRIPT.md](demo/SCRIPT.md).
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Plain-English search with a cost preview before anything runs](docs/media/search-preview.jpg) | ![Dashboard: stat tiles, leads by category and by locality](docs/media/dashboard.jpg) |
+| **Search in plain English.** Gemini fills in the search, and you see the area, filters and cost before any paid request runs. | **A dashboard for every search.** Contact coverage, average rating, and leads by category and locality. |
+| ![Leads table sorted by AI score next to the map with the coverage grid](docs/media/table-map.jpg) | ![Lead panel with call, WhatsApp and directions, contact details, and the AI score with an opening line](docs/media/lead-panel.jpg) |
+| **Table and map.** Sort and filter leads; the faint grid shows how the area was split into tiles. | **Lead panel.** One tap to call, WhatsApp or get directions, emails found on the website, and the AI fit score with a personalised opening line. |
+| ![Lead list with a lead marked contacted and a note](docs/media/lead-list.jpg) | ![MapLeads landing page](docs/media/landing.jpg) |
+| **Lead lists.** Move leads from new to contacted to won, add notes, and export. | **Landing page** at `/`. The app itself is at `/search`. |
+
 ## Features
 - **Flexible search**: type plain English ("dental clinics in 560034 rated above 4 with a website", which needs Gemini)
   or use the form. Filters: place type, min rating/reviews, has phone/website, open now, hide closed.
@@ -58,6 +79,9 @@ Website enrichment is free (no Google calls). Gemini calls are billed by Google 
 - `npm test`: unit tests (tiling engine, extraction, AI parsing, exports)
 - `npm run typecheck`, `npm run lint`
 - `npm run demo:seed`: demo data
+- Demo video: `cd demo && npm install && node record.mjs && node render.mjs` records the app running on
+  port 3000 and renders `demo/out/mapleads-demo.mp4`. `node screenshots.mjs <searchId> <listId>` refreshes the
+  screenshots in `docs/media/`. See [demo/SCRIPT.md](demo/SCRIPT.md).
 
 ## Project layout
 ```
@@ -71,11 +95,18 @@ src/app/page.tsx     landing page (/)
 src/app/(app)/       the app: /search, /searches, /lists, /settings (shares the sidebar layout)
 src/app/api/         route handlers
 src/components/      UI (SearchPanel, LeadsWorkspace, LeadDrawer, LeadsMap …)
+demo/                demo video recorder (Playwright) and renderer (ffmpeg), plus the video script
+docs/media/          README screenshots and GIF
 ```
 
 Animation stack: React `<ViewTransition>` for page transitions (`components/PageTransition.tsx`),
 [Motion](https://motion.dev) for panels, dialogs and table rows, and [NumberFlow](https://number-flow.barvian.me) for
 the stat tiles.
+
+## Tech stack
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · SQLite (better-sqlite3) · Leaflet + OpenStreetMap ·
+Recharts · Google Places API (New) + Geocoding API · Gemini (`@google/genai`) · cheerio (website crawling) ·
+ExcelJS / jsPDF (exports) · Vitest.
 
 ## Responsible use
 - Google Maps Platform terms limit how long Places content may be cached, and how it may be used. Keep results for your

@@ -1,0 +1,12 @@
+{
+  "name": "mapleads-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "node record.mjs",
+    "render": "node render.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}
